@@ -10,10 +10,19 @@ export const json = (body, status = 200) =>
 export function parseNum(v) {
   if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
   if (typeof v !== 'string') return NaN;
-  let s = v.replace(/\s/g, '');
-  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (s.includes(',')) s = s.replace(',', '.');
-  return s === '' ? NaN : Number(s);
+  let s = v.replace(/[\s\u00a0]/g, '');
+  if (!s) return NaN;
+  // Hasfiyat Türkçe biçim kullanır: 9.865 = 9865, 6.052,31 = 6052.31.
+  if (s.includes(',') && s.includes('.')) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (s.includes(',')) {
+    s = s.replace(',', '.');
+  } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(s)) {
+    // Nokta(lar) yalnızca üçlü gruplar ayırıyorsa binlik ayırıcıdır.
+    s = s.replace(/\./g, '');
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
 }
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -23,13 +32,14 @@ const normalizeTitle = (value) => String(value || '').normalize('NFD').replace(/
 export function hasfiyatKey(title) {
   const t = normalizeTitle(title);
   const old = /(^| )(eski|eski tarihli)( |$)/.test(t);
-  if (t.includes('ata 5') || t.includes('ata bes') || t.includes('5 li ata') || t.includes('besli ata')) return old ? 'ATA5_ESKI' : 'ATA5_YENI';
+  // Önce daha özel ürün adları eşleştirilir; ATA5, ATA eşleşmesine düşmemelidir.
+  if (t.includes('ata5') || t.includes('ata 5') || t.includes('ata bes') || t.includes('5 li ata') || t.includes('besli ata')) return old ? 'ATA5_ESKI' : 'ATA5_YENI';
   if (t.includes('gremse') || t.includes('gramse')) return old ? 'GREMESE_ESKI' : 'GREMESE_YENI';
   if (t.includes('cumhuriyet')) return 'ATA_ESKI';
+  if (t === 'yeni tam' || t === 'eski tam' || t.includes('tam altin') || t.includes('tek altin') || t === 'tam' || t === 'tek') return old ? 'TEK_ESKI' : 'TEK_YENI';
   if (t.includes('ata')) return old ? 'ATA_ESKI' : 'ATA_YENI';
   if (t.includes('ceyrek')) return old ? 'CEYREK_ESKI' : 'CEYREK_YENI';
   if (t.includes('yarim')) return old ? 'YARIM_ESKI' : 'YARIM_YENI';
-  if (t.includes('tam altin') || t.includes('tek altin') || t === 'tam' || t === 'tek') return old ? 'TEK_ESKI' : 'TEK_YENI';
   if (t.includes('14 ayar')) return 'AYAR14';
   if (t.includes('22 ayar')) return 'AYAR22';
   if (t.includes('has altin') || t.includes('24 ayar')) return 'ALTIN';
