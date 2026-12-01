@@ -12,7 +12,7 @@ export function parseNum(v) {
   if (typeof v !== 'string') return NaN;
   let s = v.replace(/[\s\u00a0]/g, '');
   if (!s) return NaN;
-  // Hasfiyat Türkçe biçim kullanır: 9.865 = 9865, 6.052,31 = 6052.31.
+  // Türkçe sayı biçiminde nokta binlik, virgül ondalık ayırıcı olabilir.
   if (s.includes(',') && s.includes('.')) {
     s = s.replace(/\./g, '').replace(',', '.');
   } else if (s.includes(',')) {
@@ -26,51 +26,33 @@ export function parseNum(v) {
 }
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-/* ---------- Hasfiyat API ---------- */
-let hasfiyatCache = null;
-const normalizeTitle = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
-export function hasfiyatKey(title) {
-  const t = normalizeTitle(title);
-  const old = /(^| )(eski|eski tarihli)( |$)/.test(t);
-  // Önce daha özel ürün adları eşleştirilir; ATA5, ATA eşleşmesine düşmemelidir.
-  if (t.includes('ata5') || t.includes('ata 5') || t.includes('ata bes') || t.includes('5 li ata') || t.includes('besli ata')) return old ? 'ATA5_ESKI' : 'ATA5_YENI';
-  if (t.includes('gremse') || t.includes('gramse')) return old ? 'GREMESE_ESKI' : 'GREMESE_YENI';
-  if (t.includes('cumhuriyet')) return 'ATA_ESKI';
-  if (t === 'yeni tam' || t === 'eski tam' || t.includes('tam altin') || t.includes('tek altin') || t === 'tam' || t === 'tek') return old ? 'TEK_ESKI' : 'TEK_YENI';
-  if (t.includes('ata')) return old ? 'ATA_ESKI' : 'ATA_YENI';
-  if (t.includes('ceyrek')) return old ? 'CEYREK_ESKI' : 'CEYREK_YENI';
-  if (t.includes('yarim')) return old ? 'YARIM_ESKI' : 'YARIM_YENI';
-  if (t.includes('14 ayar')) return 'AYAR14';
-  if (t.includes('22 ayar')) return 'AYAR22';
-  if (t.includes('has altin') || t.includes('24 ayar')) return 'ALTIN';
-  if (t.includes('gram altin') || t.includes('kulce')) return 'KULCEALTIN';
-  // Tanınmayan kalemleri de yönetici panelindeki kaynak listesinde seçilebilir tut.
-  const slug = t.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30);
-  return slug ? 'HF_' + slug : null;
-}
-export async function fetchHasfiyat({ force = false } = {}) {
-  if (!process.env.HASFIYAT_API_KEY) throw new Error('Hasfiyat API anahtarı tanımlanmamış');
-  if (!force && hasfiyatCache && Date.now() - hasfiyatCache.at < 5000) return hasfiyatCache.val;
+/* ---------- AltinAPI ---------- */
+let altinApiCache = null;
+export async function fetchAltinApi({ force = false } = {}) {
+  if (!process.env.ALTINAPI_API_KEY) throw new Error('AltinAPI API anahtarı tanımlanmamış');
+  if (!force && altinApiCache && Date.now() - altinApiCache.at < 5000) return altinApiCache.val;
   let res;
   try {
-    res = await fetch('https://api.hasfiyat.com/api/prices?source=harem', {
-      headers: { Authorization: `Bearer ${process.env.HASFIYAT_API_KEY}`, Accept: 'application/json' },
+    res = await fetch('https://altinapi.com/api/v1/prices', {
+      headers: { 'X-API-Key': process.env.ALTINAPI_API_KEY, Accept: 'application/json' },
       signal: AbortSignal.timeout(10000),
     });
-  } catch { throw new Error('Hasfiyat sunucusuna ulaşılamadı'); }
-  if (!res.ok) throw new Error('Hasfiyat HTTP ' + res.status + ' döndürdü');
+  } catch { throw new Error('AltinAPI sunucusuna ulaşılamadı'); }
+  if (!res.ok) throw new Error('AltinAPI HTTP ' + res.status + ' döndürdü');
   const j = await res.json().catch(() => null);
-  if (!j || j.error) throw new Error((j && j.error) || 'Hasfiyat yanıtı okunamadı');
-  if (!Array.isArray(j.data)) throw new Error('Hasfiyat yanıtında data listesi bulunamadı');
+  if (!j || j.error) throw new Error((j && j.error) || 'AltinAPI yanıtı okunamadı');
+  if (!Array.isArray(j.data)) throw new Error('AltinAPI yanıtında data listesi bulunamadı');
   const data = {};
   for (const item of j.data) {
-    const key = hasfiyatKey(item && item.title);
-    const alis = parseNum(item && item.buy), satis = parseNum(item && item.sell);
-    if (key && alis > 0 && satis > 0) data[key] = { alis, satis };
+    const symbol = String(item?.symbol || '').trim().toUpperCase();
+    if (!symbol) continue;
+    const alis = parseNum(item.bid), satis = parseNum(item.ask);
+    if (alis > 0 && satis > 0) data[symbol] = { alis, satis };
   }
-  if (!Object.keys(data).length) throw new Error('Hasfiyat verisinde kullanılabilir alış/satış fiyatı bulunamadı');
-  const val = { data, sourceTime: j.updatedAt || j.timestamp || null };
-  hasfiyatCache = { at: Date.now(), val };
+  if (!data.ONS && data.XAUUSD) data.ONS = data.XAUUSD;
+  if (!Object.keys(data).some((k) => k !== 'ONS')) throw new Error('AltinAPI verisinde kullanılabilir alış/satış fiyatı bulunamadı');
+  const val = { data, sourceTime: j.updatedAt || null, stale: j.stale === true };
+  altinApiCache = { at: Date.now(), val };
   return val;
 }
 
@@ -249,22 +231,24 @@ export function deriveRaw(ons, usdtry) {
   return data;
 }
 /** Önce Harem; olmazsa (ve izinliyse) ons x dolar hesabı. Hiçbiri olmazsa hata fırlatır. */
+/** Önce AltinAPI; olmazsa Harem, son olarak izinliyse ons x dolar hesabı. */
 export async function getRaw({ force = false, fallback = true } = {}) {
-  let hasfiyatError = null;
-  if (process.env.HASFIYAT_API_KEY) {
+  let altinApiError = null;
+  if (process.env.ALTINAPI_API_KEY) {
     try {
-      const hf = await fetchHasfiyat({ force });
-      return { data: hf.data, source: 'hasfiyat', sourceTime: hf.sourceTime, hasfiyatError: null, haremError: null };
-    } catch (e) { hasfiyatError = e.message; }
-  }
+      const api = await fetchAltinApi({ force });
+      if (api.stale) throw new Error('AltinAPI verisi güncel değil (stale)');
+      return { data: api.data, source: 'altinapi', sourceTime: api.sourceTime, altinApiError: null, haremError: null };
+    } catch (e) { altinApiError = e.message; }
+  } else altinApiError = 'AltinAPI API anahtarı tanımlanmamış';
   try {
     const h = await fetchHarem({ force });
-    return { data: h.data, source: 'harem', sourceTime: h.sourceTime, hasfiyatError, haremError: null };
+    return { data: h.data, source: 'harem', sourceTime: h.sourceTime, altinApiError, haremError: null };
   } catch (e) {
-    if (!fallback) throw e;
+    if (!fallback) throw new Error((altinApiError ? 'AltinAPI: ' + altinApiError + ' | ' : '') + e.message);
     try {
       const [ons, usd] = await Promise.all([fetchOns(), fetchUsdTry()]);
-      return { data: deriveRaw(ons.price, usd), source: 'hesaplama', sourceTime: ons.time, hasfiyatError, haremError: e.message };
-    } catch (e2) { throw new Error((hasfiyatError ? 'Hasfiyat: ' + hasfiyatError + ' | ' : '') + e.message + ' | Yedek: ' + e2.message); }
+      return { data: deriveRaw(ons.price, usd), source: 'hesaplama', sourceTime: ons.time, altinApiError, haremError: e.message };
+    } catch (e2) { throw new Error((altinApiError ? 'AltinAPI: ' + altinApiError + ' | ' : '') + e.message + ' | Yedek: ' + e2.message); }
   }
 }

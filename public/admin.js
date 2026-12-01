@@ -59,8 +59,8 @@
     return api('GET', '/api/admin/config').then(function (d) {
       products = d.config.products; raw = d.raw; defaults = d.defaults || []; $('fb').checked = d.config.fallback !== false;
       var rs = $('rawState');
-      rs.className = 'flash ' + (d.source === 'hasfiyat' || d.source === 'harem' ? 's' : 'e');
-      rs.textContent = d.source === 'hasfiyat' ? 'Hasfiyat API bağlantısı çalışıyor. Kaynak: Harem.' : d.source === 'harem' ? (d.hasfiyatError ? 'Hasfiyat kullanılamadı (' + d.hasfiyatError + ')' : 'Hasfiyat API anahtarı tanımlı değil') + '; Harem Altın bağlantısı çalışıyor.' : d.source === 'hesaplama' ? 'Canlı kaynaklar alınamadı. Hasfiyat: ' + (d.hasfiyatError || '—') + ' | Harem: ' + (d.haremError || '—') + '. Şu an ons × dolar hesabı kullanılıyor; fiyatlar yaklaşıktır.' : 'Fiyat alınamadı: ' + d.rawError;
+      rs.className = 'flash ' + (d.source === 'altinapi' || d.source === 'harem' ? 's' : 'e');
+      rs.textContent = d.source === 'altinapi' ? 'AltinAPI bağlantısı çalışıyor.' : d.source === 'harem' ? (d.altinApiError ? 'AltinAPI kullanılamadı (' + d.altinApiError + ')' : 'AltinAPI API anahtarı tanımlı değil') + '; Harem yedek bağlantısı çalışıyor.' : d.source === 'hesaplama' ? 'Canlı kaynaklar alınamadı. AltinAPI: ' + (d.altinApiError || '—') + ' | Harem: ' + (d.haremError || '—') + '. Şu an ons × dolar hesabı kullanılıyor; fiyatlar yaklaşıktır.' : 'Fiyat alınamadı: ' + d.rawError;
       $('login').hidden = true; $('panel').hidden = false; draw();
     }).catch(function (e) { say('lmsg', e.message); });
   }

@@ -39,46 +39,42 @@ let n = 0; const ok = (name) => console.log('✓', name, ++n);
 
 // 1) Makas hesabı: 5700/5750, -30/+50 => 5670/5800
 assert.deepEqual(L.priceOf({ sourceKey: 'ALTIN', buyDeduct: 30, sellAdd: 50 }, { ALTIN: { alis: 5700, satis: 5750 } }), { buy: 5670, sell: 5800 }); ok('makas hesabı (5670 / 5800)');
-assert.equal(L.hasfiyatKey('Gram Altın'), 'KULCEALTIN'); assert.equal(L.hasfiyatKey('Has Altın'), 'ALTIN'); assert.equal(L.hasfiyatKey('Yeni Çeyrek Altın'), 'CEYREK_YENI'); assert.equal(L.hasfiyatKey('Eski Yarım Altın'), 'YARIM_ESKI'); ok('Hasfiyat ürün adları eşleştirmesi');
 assert.equal(L.parseNum('1.234,56'), 1234.56); assert.equal(L.parseNum('5700.5'), 5700.5);
 assert.equal(L.parseNum('9.865'), 9865); assert.equal(L.parseNum('10.024'), 10024);
 assert.equal(L.parseNum('118.750,000'), 118750); assert.equal(L.parseNum('6.052,31'), 6052.31);
-assert.equal(L.parseNum('0,3145'), 0.3145); ok('Türkçe Hasfiyat sayı biçimi ve binlik ayırıcı');
-assert.equal(L.hasfiyatKey('YENİ TAM'), 'TEK_YENI'); assert.equal(L.hasfiyatKey('ESKİ TAM'), 'TEK_ESKI');
-assert.equal(L.hasfiyatKey('YENİ ATA5'), 'ATA5_YENI'); assert.equal(L.hasfiyatKey('ESKİ ATA5'), 'ATA5_ESKI');
-assert.equal(L.hasfiyatKey('YENİ GREMSE'), 'GREMESE_YENI'); assert.equal(L.hasfiyatKey('ESKİ GREMSE'), 'GREMESE_ESKI');
-ok('Hasfiyat TAM / ATA5 / GREMSE ürün eşleştirmesi');
+assert.equal(L.parseNum('0,3145'), 0.3145); ok('sayı biçimleri doğru okunuyor');
 
-process.env.HASFIYAT_API_KEY = 'test-hasfiyat-key';
+process.env.ALTINAPI_API_KEY = 'test-altinapi-key';
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (url, options) => {
-  assert.match(String(url), /api\.hasfiyat\.com\/api\/prices\?source=harem/);
-  assert.equal(options.headers.Authorization, 'Bearer test-hasfiyat-key');
-  return new Response(JSON.stringify({ data: [
-    { title: 'YENİ ÇEYREK', buy: '9.865', sell: '10.024' },
-    { title: 'ESKİ ÇEYREK', buy: '9.835', sell: '9.994' },
-    { title: 'YENİ TAM', buy: '39.340', sell: '39.793' },
-    { title: 'ESKİ TAM', buy: '39.037', sell: '39.733' },
-    { title: 'YENİ ATA5', buy: '201.542', sell: '203.774' },
-    { title: 'ESKİ ATA5', buy: '200.936', sell: '202.863' },
-    { title: 'YENİ GREMSE', buy: '98.048', sell: '99.332' },
-    { title: 'ESKİ GREMSE', buy: '97.442', sell: '98.421' },
-    { title: 'HAS ALTIN', buy: '6.052,31', sell: '6.072,26' }
+  assert.equal(String(url), 'https://altinapi.com/api/v1/prices');
+  assert.equal(options.headers['X-API-Key'], 'test-altinapi-key');
+  return new Response(JSON.stringify({ updatedAt: '2026-12-01T09:00:00.000Z', stale: false, data: [
+    { symbol: 'CEYREK_YENI', bid: 9865, ask: 10024 },
+    { symbol: 'CEYREK_ESKI', bid: 9835, ask: 9994 },
+    { symbol: 'TEK_YENI', bid: 39340, ask: 39793 },
+    { symbol: 'TEK_ESKI', bid: 39037, ask: 39733 },
+    { symbol: 'ATA5_YENI', bid: 201542, ask: 203774 },
+    { symbol: 'ATA5_ESKI', bid: 200936, ask: 202863 },
+    { symbol: 'GREMESE_YENI', bid: 98048, ask: 99332 },
+    { symbol: 'GREMESE_ESKI', bid: 97442, ask: 98421 },
+    { symbol: 'ALTIN', bid: 6052.31, ask: 6072.26 },
+    { symbol: 'USDTRY', bid: 50.702, ask: 50.772 },
+    { symbol: 'XAUUSD', bid: 3654.3, ask: 3654.7 }
   ] }), { status: 200, headers: { 'content-type': 'application/json' } });
 };
-const hf = await L.fetchHasfiyat({ force: true });
-assert.deepEqual(hf.data.CEYREK_YENI, { alis: 9865, satis: 10024 });
-assert.deepEqual(hf.data.CEYREK_ESKI, { alis: 9835, satis: 9994 });
-assert.deepEqual(hf.data.TEK_YENI, { alis: 39340, satis: 39793 });
-assert.deepEqual(hf.data.TEK_ESKI, { alis: 39037, satis: 39733 });
-assert.deepEqual(hf.data.ATA5_YENI, { alis: 201542, satis: 203774 });
-assert.deepEqual(hf.data.ATA5_ESKI, { alis: 200936, satis: 202863 });
-assert.deepEqual(hf.data.GREMESE_YENI, { alis: 98048, satis: 99332 });
-assert.deepEqual(hf.data.GREMESE_ESKI, { alis: 97442, satis: 98421 });
-assert.deepEqual(hf.data.ALTIN, { alis: 6052.31, satis: 6072.26 });
+const apiData = await L.fetchAltinApi({ force: true });
+assert.deepEqual(apiData.data.CEYREK_YENI, { alis: 9865, satis: 10024 });
+assert.deepEqual(apiData.data.TEK_YENI, { alis: 39340, satis: 39793 });
+assert.deepEqual(apiData.data.ATA5_YENI, { alis: 201542, satis: 203774 });
+assert.deepEqual(apiData.data.GREMESE_ESKI, { alis: 97442, satis: 98421 });
+assert.deepEqual(apiData.data.ALTIN, { alis: 6052.31, satis: 6072.26 });
+assert.deepEqual(apiData.data.ONS, { alis: 3654.3, satis: 3654.7 });
+assert.equal(apiData.data.USDTRY.satis, 50.772);
+const selected = await L.getRaw(); assert.equal(selected.source, 'altinapi'); assert.equal(selected.data.ALTIN.satis, 6072.26);
 globalThis.fetch = originalFetch;
-delete process.env.HASFIYAT_API_KEY;
-ok('Hasfiyat API yanıtı doğru fiyatlara çevrildi');
+delete process.env.ALTINAPI_API_KEY;
+ok('AltinAPI X-API-Key, bid/ask ve ürün sembolleri doğru eşleştirildi');
 assert.equal(new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2 }).format(5670), '5.670,00'); ok('TL biçimi 5.670,00');
 
 // 2) Fiyat alma (mock Harem)

@@ -5,10 +5,10 @@ export default async (req) => {
   try {
     if (req.method === 'GET') {
       const cfg = await loadConfig();
-      let raw = null, source = null, rawError = null, haremError = null, hasfiyatError = null;
-      try { const r = await getRaw({ force: true, fallback: cfg.fallback }); raw = r.data; source = r.source; haremError = r.haremError; hasfiyatError = r.hasfiyatError; }
+      let raw = null, source = null, rawError = null, haremError = null, altinApiError = null;
+      try { const r = await getRaw({ force: true, fallback: cfg.fallback }); raw = r.data; source = r.source; haremError = r.haremError; altinApiError = r.altinApiError; }
       catch (e) { rawError = e.message; }
-      return json({ defaults: DEFAULT_PRODUCTS, config: cfg, raw, source, rawError, haremError, hasfiyatError });
+      return json({ defaults: DEFAULT_PRODUCTS, config: cfg, raw, source, rawError, haremError, altinApiError });
     }
     if (req.method === 'PUT') {
       let body = {};

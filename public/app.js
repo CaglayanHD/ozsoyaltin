@@ -43,7 +43,7 @@
     window.renderTicker($('tickerWrap'), $('track'), d.rates);
     var t = new Date(d.fetchedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' });
     $('time').textContent = ' · Son güncelleme: ' + t;
-    if (d.source === 'hesaplama') setState('ok approx', 'Yaklaşık fiyat (ons × dolar hesabı)'); else setState('ok', d.source === 'hasfiyat' ? 'Hasfiyat üzerinden canlı' : 'Harem üzerinden canlı');
+    if (d.source === 'hesaplama') setState('ok approx', 'Yaklaşık fiyat (ons × dolar hesabı)'); else setState('ok', d.source === 'altinapi' ? 'AltinAPI üzerinden canlı' : 'Harem üzerinden canlı');
   }
 
   function load() {
