@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Yönetici Paneli | ÖZSOY KUYUMCULUK</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="brand"><h1>ÖZSOY</h1><p>YÖNETİCİ PANELİ</p><i></i></header>
+  <section class="card" id="login">
+    <h2>Giriş</h2>
+    <label for="pw">Şifre</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="toolbar"><button class="btn" id="go" type="button">Giriş yap</button><span class="flash" id="lmsg" role="alert"></span></div>
+  </section>
+  <section id="panel" hidden>
+    <div class="card">
+      <h2>Ürünler ve makaslar</h2>
+      <p class="flash" style="color:var(--mute)">Makas TL cinsindendir. Alıştan düşülecek tutar ve satışa eklenecek tutar her ürün için ayrıdır.</p>
+      <div id="rawState" class="flash"></div>
+      <div class="acts" style="margin:12px 0"><input type="checkbox" id="fb"><label for="fb" style="margin:0">Harem alınamazsa ons × dolar hesabını kullan (müşteri ekranında "yaklaşık fiyat" uyarısı çıkar)</label></div>
+      <div id="list"></div>
+      <div class="toolbar">
+        <button class="btn ghost" id="add" type="button">Ürün ekle</button>
+        <button class="btn" id="save" type="button">Kaydet</button>
+        <button class="btn ghost" id="reload" type="button">Harem fiyatlarını yenile</button>
+        <button class="btn danger" id="out" type="button">Çıkış</button>
+        <span class="flash" id="smsg" role="status"></span>
+      </div>
+    </div>
+    <p class="note"><a href="/" style="color:var(--gold)">Müşteri ekranını aç</a></p>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

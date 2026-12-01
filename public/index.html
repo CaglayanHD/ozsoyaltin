@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Güncel Altın Fiyatları | ÖZSOY KUYUMCULUK</title>
+<meta name="description" content="ÖZSOY KUYUMCULUK güncel altın alış ve satış fiyatları.">
+<meta name="theme-color" content="#0c0c0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="brand"><h1>ÖZSOY</h1><p>KUYUMCULUK</p><i></i></header>
+  <div class="bar" id="bar">
+    <div class="state"><span class="dot"></span><span id="state">Fiyatlar yükleniyor…</span></div>
+    <div id="time" aria-live="polite"></div>
+    <button class="btn" id="refresh" type="button">Fiyatları yenile</button>
+  </div>
+  <div id="board" aria-live="polite"></div>
+  <p class="note">Fiyatlar bilgi amaçlıdır; işlem anında değişebilir.</p>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;cursor:none;background:#0a0a0b;color:#ece6d6;font-family:'Manrope','Segoe UI',system-ui,sans-serif}
+.tv{height:100vh;display:flex;flex-direction:column;padding:3vh 3.5vw 2.2vh;background:radial-gradient(90vw 50vh at 50% -10%,#2a2518 0%,#0a0a0b 70%)}
+header{display:flex;justify-content:space-between;align-items:center;height:11vh;border-bottom:1px solid #cfa94f}
+.logo b{display:block;font:700 6.4vh/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em;color:#f0d9a0}
+.logo span{display:block;margin-top:.7vh;font:500 2.3vh/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.62em;color:#cfa94f}
+.clock{text-align:right;font-variant-numeric:tabular-nums}
+#clock{font:700 5.6vh/1 'Manrope',sans-serif;color:#f0d9a0}
+.clock small{font-size:2.2vh;color:#8d8878}
+.cols,.row{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:center;gap:2vw}
+.cols{padding:1.6vh 2vw 0.8vh;font-size:2.4vh;color:#8d8878}
+.cols span:nth-child(n+2){text-align:right}.cols span:nth-child(3){color:#cfa94f}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.row{flex:1;padding:0 2vw;border-bottom:1px solid #2a2b2f;background:#141517}
+.row:nth-child(even){background:#181a1d}
+.nm{font:600 4.6vh/1.1 'Cormorant Garamond',Georgia,serif}
+.p{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:5.2vh;white-space:nowrap}
+.p.s{font-size:6.2vh;color:#f0d9a0;border-right:.6vh solid #cfa94f;padding-right:1.4vw}
+.p.na{color:#6d6a60;font-weight:500}
+.u{animation:fu 2s ease-out}.d{animation:fd 2s ease-out}
+@keyframes fu{from{background:rgba(127,192,138,.3)}}@keyframes fd{from{background:rgba(217,138,122,.3)}}
+footer{height:4vh;display:flex;justify-content:space-between;align-items:flex-end;font-size:2vh;color:#8d8878}
+.err{margin:auto;text-align:center;padding:6vh 4vw;border:1px solid #5a3a33;background:#1d1614}
+.err b{display:block;font-size:5vh;color:#d98a7a;margin-bottom:2vh}.err span{font-size:3vh}
+.approx{color:#cfa94f}
