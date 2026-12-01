@@ -73,3 +73,10 @@ Harem Altın alınamazsa (yönetici panelindeki kutu işaretliyse) sistem şu he
 - **Sınırlar:** TCMB kuru günde bir kez güncellenir, gün içi dolar hareketi hesaba yansımaz. Sonuç Kapalıçarşı fiyatından sapabilir. Yedek modda alış ve satış aynı değerdir; aradaki fark yalnızca sizin makasınızdan gelir. Müşteri ve TV ekranında "Yaklaşık fiyat" uyarısı görünür.
 - Yedek istemiyorsanız yönetici panelinde kutunun işaretini kaldırın; Harem yoksa fiyat gösterilmez.
 - Bu iki adresi geliştirme ortamında canlı deneyemedim; panelin en üstündeki durum satırı hangisinin çalıştığını gösterir.
+
+## Güncelleme notları (tasarım yenilemesi)
+- Müşteri ekranında **açık/koyu tema** düğmesi var (☀/☾); seçim o cihazda hatırlanır, ilk açılışta cihazın temasına uyar.
+- Üstte kayan **kur şeridi**: Dolar, Euro, Sterlin ve (varsa) Ons Altın. Kurlar önce Harem'den, yoksa TCMB'den gelir. Alınamayan kur şeritten çıkar, uydurma değer gösterilmez. Aynı şerit `/tv` ekranında da var.
+- Ürün listesi artık **eski/yeni çeyrek, yarım, tam, ata, ata 5'li, gremse**, 14 ayar, 22 ayar hurda ve diğerlerini ayrı ayrı içerir. Cumhuriyet altını = Ata altındır.
+- **Önemli:** Daha önce panelde Kaydet'e bastıysanız eski 9 ürünlük liste saklıdır. Panelde **"Varsayılan listeyi yükle"** düğmesine basın, makasları girin ve **Kaydet**'e basın. (Hiç kaydetmediyseniz yeni liste otomatik gelir.)
+- Bu güncellemeyi yayınlamak için GitHub'daki dosyaları yeni ZIP'tekilerle değiştirip commit edin.

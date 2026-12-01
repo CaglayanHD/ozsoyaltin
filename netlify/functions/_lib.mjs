@@ -59,9 +59,11 @@ export async function fetchHarem({ force = false } = {}) {
 
 /* ---------- Ayarlar (Netlify Blobs) ---------- */
 export const DEFAULT_PRODUCTS = [
-  ['Gram Altın', 'KULCEALTIN'], ['22 Ayar Bilezik', 'AYAR22'], ['Çeyrek Altın', 'CEYREK_YENI'],
-  ['Yarım Altın', 'YARIM_YENI'], ['Tam Altın', 'TEK_YENI'], ['Cumhuriyet Altını', 'ATA_ESKI'],
-  ['Ata Altın', 'ATA_YENI'], ['22 Ayar Hurda', 'AYAR22'], ['24 Ayar Has Altın', 'ALTIN'],
+  ['Gram Altın', 'KULCEALTIN'], ['24 Ayar Has Altın', 'ALTIN'], ['22 Ayar Bilezik', 'AYAR22'], ['22 Ayar Hurda', 'AYAR22'],
+  ['14 Ayar Altın', 'AYAR14'], ['Yeni Çeyrek Altın', 'CEYREK_YENI'], ['Eski Çeyrek Altın', 'CEYREK_ESKI'],
+  ['Yeni Yarım Altın', 'YARIM_YENI'], ['Eski Yarım Altın', 'YARIM_ESKI'], ['Yeni Tam Altın', 'TEK_YENI'], ['Eski Tam Altın', 'TEK_ESKI'],
+  ['Yeni Ata Altın', 'ATA_YENI'], ['Eski Ata Altın', 'ATA_ESKI'], ["Yeni Ata 5'li Altın", 'ATA5_YENI'], ["Eski Ata 5'li Altın", 'ATA5_ESKI'],
+  ['Yeni Gremse Altın', 'GREMESE_YENI'], ['Eski Gremse Altın', 'GREMESE_ESKI'],
 ].map(([name, sourceKey], i) => ({ id: 'p' + (i + 1), name, sourceKey, buyDeduct: 0, sellAdd: 0, visible: true }));
 
 async function store() {
@@ -140,7 +142,8 @@ const GRAM_PER_OUNCE = 31.1035;
 // Saflık (22 ayar = 916/1000) ve ağırlıklara dayalı has altın katsayıları
 const COEF = { ALTIN: 1, KULCEALTIN: 1, AYAR22: 0.916, CEYREK_YENI: 1.75 * 0.916, CEYREK_ESKI: 1.75 * 0.916,
   YARIM_YENI: 3.5 * 0.916, YARIM_ESKI: 3.5 * 0.916, TEK_YENI: 7 * 0.916, TEK_ESKI: 7 * 0.916,
-  ATA_YENI: 7.216 * 0.916, ATA_ESKI: 7.216 * 0.916 };
+  ATA_YENI: 7.216 * 0.916, ATA_ESKI: 7.216 * 0.916, ATA5_YENI: 36.08 * 0.916, ATA5_ESKI: 36.08 * 0.916,
+  GREMESE_YENI: 17.5 * 0.916, GREMESE_ESKI: 17.5 * 0.916, AYAR14: 0.585 };
 const memo = {};
 async function cached(key, ttl, fn) {
   const m = memo[key];
@@ -156,18 +159,36 @@ export const fetchOns = () => cached('ons', 30e3, async () => {
   if (!(price > 100 && price < 100000)) throw new Error('Ons fiyatı geçersiz');
   return { price, time: j.updatedAt || null };
 });
-export const fetchUsdTry = () => cached('usd', 600e3, async () => {
+export const fetchTcmb = () => cached('tcmb', 600e3, async () => {
   const url = process.env.TCMB_ENDPOINT || 'https://www.tcmb.gov.tr/kurlar/today.xml';
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) }).catch(() => { throw new Error('TCMB kuruna ulaşılamadı'); });
   if (!res.ok) throw new Error('TCMB HTTP ' + res.status);
-  const m = (await res.text()).match(/<Currency[^>]*Kod="USD"[\s\S]*?<ForexSelling>([^<]+)<\/ForexSelling>/);
-  const rate = m ? parseNum(m[1]) : NaN;
-  if (!(rate > 1 && rate < 1000)) throw new Error('TCMB dolar kuru okunamadı');
-  return rate;
+  const xml = await res.text(), out = {};
+  for (const c of ['USD', 'EUR', 'GBP']) {
+    const m = xml.match(new RegExp('<Currency[^>]*Kod="' + c + '"[\\s\\S]*?<ForexBuying>([^<]*)</ForexBuying>\\s*<ForexSelling>([^<]*)</ForexSelling>'));
+    const buy = m ? parseNum(m[1]) : NaN, sell = m ? parseNum(m[2]) : NaN;
+    if (buy > 0 && sell > 0) out[c] = { buy, sell };
+  }
+  if (!out.USD) throw new Error('TCMB dolar kuru okunamadı');
+  return out;
 });
+export const fetchUsdTry = async () => (await fetchTcmb()).USD.sell;
+const CUR = [['USDTRY', 'USD', 'Dolar'], ['EURTRY', 'EUR', 'Euro'], ['GBPTRY', 'GBP', 'Sterlin']];
+/** Kur şeridi: önce Harem verisi, yoksa TCMB. Alınamayan kur listeden çıkar (uydurma yok). */
+export async function getRates(raw) {
+  let tc = null; const out = [];
+  for (const [k, code, label] of CUR) {
+    let r = raw[k];
+    if (!r) { tc ??= await fetchTcmb().catch(() => ({})); const t = tc[code]; r = t && { alis: t.buy, satis: t.sell }; }
+    if (r) out.push({ code, label, buy: r.alis, sell: r.satis });
+  }
+  if (raw.ONS) out.push({ code: 'ONS', label: 'Ons Altın ($)', buy: raw.ONS.alis, sell: raw.ONS.satis });
+  return out;
+}
 export function deriveRaw(ons, usdtry) {
   const mid = (ons * usdtry) / GRAM_PER_OUNCE, data = {};
   for (const [k, c] of Object.entries(COEF)) data[k] = { alis: mid * c, satis: mid * c };
+  data.ONS = { alis: ons, satis: ons };
   return data;
 }
 /** Önce Harem; olmazsa (ve izinliyse) ons x dolar hesabı. Hiçbiri olmazsa hata fırlatır. */

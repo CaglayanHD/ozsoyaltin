@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;cursor:none;background:#0a0a0b;color:#ece6d6;font-family:'Manrope','Segoe UI',system-ui,sans-serif}
-.tv{height:100vh;display:flex;flex-direction:column;padding:3vh 3.5vw 2.2vh;background:radial-gradient(90vw 50vh at 50% -10%,#2a2518 0%,#0a0a0b 70%)}
-header{display:flex;justify-content:space-between;align-items:center;height:11vh;border-bottom:1px solid #cfa94f}
+.tv{height:calc(100vh - 6.4vh);display:flex;flex-direction:column;padding:3vh 3.5vw 2.2vh;background:radial-gradient(90vw 50vh at 50% -10%,#2a2518 0%,#0a0a0b 70%)}
+header{display:flex;justify-content:space-between;align-items:center;height:10.5vh;border-bottom:1px solid #cfa94f}
 .logo b{display:block;font:700 6.4vh/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em;color:#f0d9a0}
 .logo span{display:block;margin-top:.7vh;font:500 2.3vh/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.62em;color:#cfa94f}
 .clock{text-align:right;font-variant-numeric:tabular-nums}
@@ -23,3 +23,11 @@ footer{height:4vh;display:flex;justify-content:space-between;align-items:flex-en
 .err{margin:auto;text-align:center;padding:6vh 4vw;border:1px solid #5a3a33;background:#1d1614}
 .err b{display:block;font-size:5vh;color:#d98a7a;margin-bottom:2vh}.err span{font-size:3vh}
 .approx{color:#cfa94f}
+
+.ticker{height:6.4vh;display:flex;align-items:center;overflow:hidden;white-space:nowrap;background:#111113;border-bottom:1px solid rgba(207,169,79,.45);font-size:2.6vh}
+.track{display:inline-flex;animation:tick var(--dur,40s) linear infinite}
+.tk{display:inline-flex;align-items:baseline;gap:1.2vh;padding:0 3vh;border-right:1px solid rgba(207,169,79,.25);font-variant-numeric:tabular-nums}
+.tk b{font-weight:800;color:#f0d9a0}.tk span{font-size:2vh;color:#b9b3a1}.tk em{font-style:normal;font-weight:700}
+.t{font-size:1.8vh}.t.u{color:#7fc08a}.t.d{color:#e08f7e}
+@keyframes tick{to{transform:translateX(-25%)}}
+.logo b{background:linear-gradient(180deg,#fbeab8,#cfa94f 60%,#9c7a2c);-webkit-background-clip:text;background-clip:text;color:transparent}

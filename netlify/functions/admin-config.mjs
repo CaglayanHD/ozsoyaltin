@@ -1,4 +1,4 @@
-import { json, verifyRequest, loadConfig, saveConfig, validateProducts, getRaw } from './_lib.mjs';
+import { DEFAULT_PRODUCTS, json, verifyRequest, loadConfig, saveConfig, validateProducts, getRaw } from './_lib.mjs';
 
 export default async (req) => {
   if (!verifyRequest(req)) return json({ error: 'Oturum geçersiz. Lütfen tekrar giriş yapın.' }, 401);
@@ -8,7 +8,7 @@ export default async (req) => {
       let raw = null, source = null, rawError = null, haremError = null;
       try { const r = await getRaw({ force: true, fallback: cfg.fallback }); raw = r.data; source = r.source; haremError = r.haremError; }
       catch (e) { rawError = e.message; }
-      return json({ config: cfg, raw, source, rawError, haremError });
+      return json({ defaults: DEFAULT_PRODUCTS, config: cfg, raw, source, rawError, haremError });
     }
     if (req.method === 'PUT') {
       let body = {};

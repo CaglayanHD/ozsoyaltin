@@ -14,7 +14,7 @@
     if (!data) {
       var m = el('div', 'err'); m.appendChild(el('b', '', 'Fiyat bağlantısı geçici olarak çalışmıyor'));
       m.appendChild(el('span', '', 'Güncel fiyat için lütfen mağaza görevlisinden bilgi alınız.'));
-      b.appendChild(m); $('state').textContent = 'Bağlantı yok'; $('page').textContent = ''; return;
+      b.appendChild(m); window.renderTicker($('tickerWrap'), $('track'), []); $('state').textContent = 'Bağlantı yok'; $('page').textContent = ''; return;
     }
     var pages = Math.max(1, Math.ceil(data.products.length / PER_PAGE));
     if (page >= pages) page = 0;
@@ -26,6 +26,7 @@
       b.appendChild(r);
     });
     prev = next;
+    window.renderTicker($('tickerWrap'), $('track'), data.rates);
     var t = new Date(data.fetchedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' });
     var st = $('state'); st.textContent = (data.source === 'hesaplama' ? 'Yaklaşık fiyat (ons × dolar hesabı) · ' : 'Canlı · ') + 'Son güncelleme ' + t;
     st.className = data.source === 'hesaplama' ? 'approx' : '';

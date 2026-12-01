@@ -1,27 +1,35 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Güncel Altın Fiyatları | ÖZSOY KUYUMCULUK</title>
 <meta name="description" content="ÖZSOY KUYUMCULUK güncel altın alış ve satış fiyatları.">
-<meta name="theme-color" content="#0c0c0d">
+<script>try{var t=localStorage.getItem('ozsoy_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="ticker" id="tickerWrap" hidden aria-label="Döviz kurları"><div class="track" id="track"></div></div>
 <main class="wrap">
-  <header class="brand"><h1>ÖZSOY</h1><p>KUYUMCULUK</p><i></i></header>
+  <header class="hero">
+    <h1>ÖZSOY</h1><p>KUYUMCULUK</p>
+    <div class="orn"><i></i></div>
+    <div class="sub">Güncel Altın Fiyatları</div>
+  </header>
   <div class="bar" id="bar">
-    <div class="state"><span class="dot"></span><span id="state">Fiyatlar yükleniyor…</span></div>
-    <div id="time" aria-live="polite"></div>
-    <button class="btn" id="refresh" type="button">Fiyatları yenile</button>
+    <div class="state"><span class="dot"></span><span id="state">Fiyatlar yükleniyor…</span><span id="time" aria-live="polite"></span></div>
+    <div class="ctl">
+      <button class="btn ghost theme" id="theme" type="button" aria-label="Açık/koyu temayı değiştir">◐</button>
+      <button class="btn" id="refresh" type="button">Fiyatları yenile</button>
+    </div>
   </div>
-  <div id="board" aria-live="polite"></div>
+  <section class="grid" id="board" aria-live="polite"></section>
   <p class="note">Fiyatlar bilgi amaçlıdır; işlem anında değişebilir.</p>
 </main>
+<script src="/ticker.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -12,13 +12,13 @@ const mock = http.createServer((req, res) => {
   let b = ''; req.on('data', (c) => (b += c));
   req.on('end', () => {
     if (req.url === '/ons') { if (onsMode === 'bad') { res.statusCode = 500; return res.end('x'); } res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ symbol: 'XAU', price: 2000, updatedAt: 'test' })); }
-    if (req.url === '/tcmb') { res.setHeader('content-type', 'text/xml'); return res.end('<Tarih_Date><Currency CrossOrder="0" Kod="USD"><Isim>ABD DOLARI</Isim><ForexBuying>39.9000</ForexBuying><ForexSelling>40.0000</ForexSelling></Currency></Tarih_Date>'); }
+    if (req.url === '/tcmb') { res.setHeader('content-type', 'text/xml'); return res.end('<Tarih_Date><Currency CrossOrder="0" Kod="USD"><Isim>ABD DOLARI</Isim><ForexBuying>39.9000</ForexBuying><ForexSelling>40.0000</ForexSelling></Currency><Currency Kod="EUR"><ForexBuying>43.0</ForexBuying><ForexSelling>43.5</ForexSelling></Currency><Currency Kod="GBP"><ForexBuying>50.1</ForexBuying><ForexSelling>50.6</ForexSelling></Currency></Tarih_Date>'); }
     if (mode === 'down') { res.statusCode = 500; return res.end('x'); }
     if (mode === 'junk') return res.end('<html>');
     res.setHeader('content-type', 'application/json');
     // Test verisi (gerçek fiyat değildir); biçim, Harem'in bilinen yanıt yapısını izler
     res.end(JSON.stringify({ meta: { time: 1 }, data: {
-      ALTIN: { alis: '5700.00', satis: '5750.00' }, KULCEALTIN: { alis: '5690', satis: '5760' },
+      ALTIN: { alis: '5700.00', satis: '5750.00' }, USDTRY: { alis: '41.50', satis: '41.60' }, KULCEALTIN: { alis: '5690', satis: '5760' },
       AYAR22: { alis: '5200', satis: '5400' }, CEYREK_YENI: { alis: 9300, satis: 9600 },
     } }));
   });
@@ -44,10 +44,12 @@ assert.equal(new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2 }).format
 
 // 2) Fiyat alma (mock Harem)
 let r = await prices(R('/api/prices')), d = await r.json();
-assert.equal(r.status, 200); assert.equal(d.ok, true); assert.equal(d.products.length, 9);
-assert.equal(d.products.find((p) => p.id === 'p9').sell, 5750); ok('fiyatlar mock Harem üzerinden alındı');
-assert.equal(d.products.find((p) => p.id === 'p6').buy, null); ok('kaynakta olmayan ürün boş gösterilir (uydurma yok)');
+assert.equal(r.status, 200); assert.equal(d.ok, true); assert.equal(d.products.length, 17);
+assert.equal(d.products.find((p) => p.name === '24 Ayar Has Altın').sell, 5750); ok('fiyatlar mock Harem üzerinden alındı');
+assert.equal(d.products.find((p) => p.name === 'Eski Ata Altın').buy, null); ok('kaynakta olmayan ürün boş gösterilir (uydurma yok)');
 
+const rt = Object.fromEntries(d.rates.map((x) => [x.code, x]));
+assert.equal(rt.USD.sell, 41.6); assert.equal(rt.EUR.sell, 43.5); assert.equal(rt.GBP.buy, 50.1); ok('kur şeridi: USD Harem\'den, EUR/GBP TCMB\'den');
 // 3) Giriş
 assert.equal((await login(R('/l', 'POST', { password: 'yanlis' }))).status, 401); ok('yanlış şifre reddedildi');
 r = await login(R('/l', 'POST', { password: 'test-sifre-123' })); const { token } = await r.json(); assert.ok(token); ok('doğru şifre ile giriş');
@@ -56,7 +58,7 @@ assert.equal((await admin(R('/c', 'GET', null, token + 'x'))).status, 401); ok('
 
 // 4) Makas kaydet + kalıcılık
 r = await admin(R('/c', 'GET', null, token)); let cfg = (await r.json()).config;
-cfg.products[8].buyDeduct = 30; cfg.products[8].sellAdd = 50; cfg.products[0].visible = false;
+cfg.products[1].buyDeduct = 30; cfg.products[1].sellAdd = 50; cfg.products[0].visible = false;
 cfg.products.push({ id: '', name: 'Test Ürün', sourceKey: 'CEYREK_YENI', buyDeduct: 100, sellAdd: 150, visible: true });
 r = await admin(R('/c', 'PUT', { products: cfg.products }, token)); assert.equal(r.status, 200); ok('ayarlar kaydedildi');
 d = await (await prices(R('/api/prices'))).json();
@@ -77,7 +79,7 @@ assert.equal((await prices(R('/api/prices'))).status, 503); ok('bozuk yanıt →
 // 5b) Yedek: Harem kapalı + ons x dolar çalışıyor
 mode = 'down'; onsMode = 'ok'; await new Promise((r) => setTimeout(r, 5100));
 r = await prices(R('/api/prices')); d = await r.json();
-assert.equal(r.status, 200); assert.equal(d.source, 'hesaplama');
+assert.equal(r.status, 200); assert.equal(d.source, 'hesaplama'); assert.equal(d.rates.find((x) => x.code === 'USD').sell, 40); assert.ok(d.rates.find((x) => x.code === 'ONS'));
 const mid = (2000 * 40) / 31.1035, h2 = d.products.find((p) => p.name === '24 Ayar Has Altın');
 assert.deepEqual([h2.buy, h2.sell], [L.round2(mid - 30), L.round2(mid + 50)]); ok('yedek: ons x dolar hesabı + makas doğru, source=hesaplama');
 const q = d.products.find((p) => p.name === 'Test Ürün'); assert.deepEqual([q.buy, q.sell], [L.round2(mid * 1.75 * 0.916 - 100), L.round2(mid * 1.75 * 0.916 + 150)]); ok('yedek: çeyrek katsayısı (1,75 g × 0,916)');
