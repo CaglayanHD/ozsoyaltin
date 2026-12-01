@@ -17,6 +17,53 @@ export function parseNum(v) {
 }
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+/* ---------- Hasfiyat API ---------- */
+let hasfiyatCache = null;
+const normalizeTitle = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
+export function hasfiyatKey(title) {
+  const t = normalizeTitle(title);
+  const old = /(^| )(eski|eski tarihli)( |$)/.test(t);
+  if (t.includes('ata 5') || t.includes('ata bes') || t.includes('5 li ata') || t.includes('besli ata')) return old ? 'ATA5_ESKI' : 'ATA5_YENI';
+  if (t.includes('gremse') || t.includes('gramse')) return old ? 'GREMESE_ESKI' : 'GREMESE_YENI';
+  if (t.includes('cumhuriyet')) return 'ATA_ESKI';
+  if (t.includes('ata')) return old ? 'ATA_ESKI' : 'ATA_YENI';
+  if (t.includes('ceyrek')) return old ? 'CEYREK_ESKI' : 'CEYREK_YENI';
+  if (t.includes('yarim')) return old ? 'YARIM_ESKI' : 'YARIM_YENI';
+  if (t.includes('tam altin') || t.includes('tek altin') || t === 'tam' || t === 'tek') return old ? 'TEK_ESKI' : 'TEK_YENI';
+  if (t.includes('14 ayar')) return 'AYAR14';
+  if (t.includes('22 ayar')) return 'AYAR22';
+  if (t.includes('has altin') || t.includes('24 ayar')) return 'ALTIN';
+  if (t.includes('gram altin') || t.includes('kulce')) return 'KULCEALTIN';
+  // Tanınmayan kalemleri de yönetici panelindeki kaynak listesinde seçilebilir tut.
+  const slug = t.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30);
+  return slug ? 'HF_' + slug : null;
+}
+export async function fetchHasfiyat({ force = false } = {}) {
+  if (!process.env.HASFIYAT_API_KEY) throw new Error('Hasfiyat API anahtarı tanımlanmamış');
+  if (!force && hasfiyatCache && Date.now() - hasfiyatCache.at < 5000) return hasfiyatCache.val;
+  let res;
+  try {
+    res = await fetch('https://api.hasfiyat.com/api/prices?source=harem', {
+      headers: { Authorization: `Bearer ${process.env.HASFIYAT_API_KEY}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch { throw new Error('Hasfiyat sunucusuna ulaşılamadı'); }
+  if (!res.ok) throw new Error('Hasfiyat HTTP ' + res.status + ' döndürdü');
+  const j = await res.json().catch(() => null);
+  if (!j || j.error) throw new Error((j && j.error) || 'Hasfiyat yanıtı okunamadı');
+  if (!Array.isArray(j.data)) throw new Error('Hasfiyat yanıtında data listesi bulunamadı');
+  const data = {};
+  for (const item of j.data) {
+    const key = hasfiyatKey(item && item.title);
+    const alis = parseNum(item && item.buy), satis = parseNum(item && item.sell);
+    if (key && alis > 0 && satis > 0) data[key] = { alis, satis };
+  }
+  if (!Object.keys(data).length) throw new Error('Hasfiyat verisinde kullanılabilir alış/satış fiyatı bulunamadı');
+  const val = { data, sourceTime: j.updatedAt || j.timestamp || null };
+  hasfiyatCache = { at: Date.now(), val };
+  return val;
+}
+
 /* ---------- Harem Altın ---------- */
 let cache = null;
 export async function fetchHarem({ force = false } = {}) {
@@ -86,7 +133,7 @@ export function validateProducts(list) {
   for (const p of list) {
     const name = typeof p?.name === 'string' ? p.name.trim() : '';
     if (!name || name.length > 60) return { error: 'Ürün adı 1-60 karakter olmalı.' };
-    if (typeof p.sourceKey !== 'string' || !/^[A-Z0-9_]{1,40}$/.test(p.sourceKey)) return { error: `"${name}" için Harem kaynağı geçersiz.` };
+    if (typeof p.sourceKey !== 'string' || !/^[A-Z0-9_]{1,40}$/.test(p.sourceKey)) return { error: `"${name}" için fiyat kaynağı geçersiz.` };
     const buyDeduct = parseNum(p.buyDeduct), sellAdd = parseNum(p.sellAdd);
     if (!(buyDeduct >= 0 && buyDeduct <= 1e7) || !(sellAdd >= 0 && sellAdd <= 1e7)) return { error: `"${name}" için makas tutarı 0 veya daha büyük bir sayı olmalı.` };
     let id = typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : randomUUID().slice(0, 8);
@@ -193,14 +240,21 @@ export function deriveRaw(ons, usdtry) {
 }
 /** Önce Harem; olmazsa (ve izinliyse) ons x dolar hesabı. Hiçbiri olmazsa hata fırlatır. */
 export async function getRaw({ force = false, fallback = true } = {}) {
+  let hasfiyatError = null;
+  if (process.env.HASFIYAT_API_KEY) {
+    try {
+      const hf = await fetchHasfiyat({ force });
+      return { data: hf.data, source: 'hasfiyat', sourceTime: hf.sourceTime, hasfiyatError: null, haremError: null };
+    } catch (e) { hasfiyatError = e.message; }
+  }
   try {
     const h = await fetchHarem({ force });
-    return { data: h.data, source: 'harem', sourceTime: h.sourceTime, haremError: null };
+    return { data: h.data, source: 'harem', sourceTime: h.sourceTime, hasfiyatError, haremError: null };
   } catch (e) {
     if (!fallback) throw e;
     try {
       const [ons, usd] = await Promise.all([fetchOns(), fetchUsdTry()]);
-      return { data: deriveRaw(ons.price, usd), source: 'hesaplama', sourceTime: ons.time, haremError: e.message };
-    } catch (e2) { throw new Error(e.message + ' | Yedek: ' + e2.message); }
+      return { data: deriveRaw(ons.price, usd), source: 'hesaplama', sourceTime: ons.time, hasfiyatError, haremError: e.message };
+    } catch (e2) { throw new Error((hasfiyatError ? 'Hasfiyat: ' + hasfiyatError + ' | ' : '') + e.message + ' | Yedek: ' + e2.message); }
   }
 }

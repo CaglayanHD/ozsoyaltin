@@ -15,8 +15,8 @@
 
   function preview(p) {
     var r = raw && raw[p.sourceKey];
-    if (!r) return 'Harem fiyatı alınamıyor — önizleme yok.';
-    return 'Harem: ' + nf.format(r.alis) + ' / ' + nf.format(r.satis) + '  →  Müşteri: ' + nf.format(r.alis - p.buyDeduct) + ' / ' + nf.format(r.satis + p.sellAdd);
+    if (!r) return 'Kaynak fiyatı alınamıyor — önizleme yok.';
+    return 'Kaynak: ' + nf.format(r.alis) + ' / ' + nf.format(r.satis) + '  →  Müşteri: ' + nf.format(r.alis - p.buyDeduct) + ' / ' + nf.format(r.satis + p.sellAdd);
   }
   function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
 
@@ -48,7 +48,7 @@
       var del = el('button', 'btn danger', 'Sil'); del.type = 'button';
       del.onclick = function () { if (confirm('"' + p.name + '" silinsin mi?')) { products.splice(i, 1); draw(); } };
       acts.appendChild(del);
-      row.appendChild(field('Ürün adı', name)); row.appendChild(field('Harem kaynağı', src));
+      row.appendChild(field('Ürün adı', name)); row.appendChild(field('Fiyat kaynağı', src));
       row.appendChild(field('Alıştan düş (₺)', buy)); row.appendChild(field('Satışa ekle (₺)', sell));
       row.appendChild(acts); row.appendChild(pv); upd(); list.appendChild(row);
     });
@@ -59,8 +59,8 @@
     return api('GET', '/api/admin/config').then(function (d) {
       products = d.config.products; raw = d.raw; defaults = d.defaults || []; $('fb').checked = d.config.fallback !== false;
       var rs = $('rawState');
-      rs.className = 'flash ' + (d.source === 'harem' ? 's' : 'e');
-      rs.textContent = d.source === 'harem' ? 'Harem Altın bağlantısı çalışıyor.' : d.source === 'hesaplama' ? 'Harem alınamadı (' + d.haremError + '). Şu an ons × dolar hesabı kullanılıyor; fiyatlar yaklaşıktır.' : 'Fiyat alınamadı: ' + d.rawError;
+      rs.className = 'flash ' + (d.source === 'hasfiyat' || d.source === 'harem' ? 's' : 'e');
+      rs.textContent = d.source === 'hasfiyat' ? 'Hasfiyat API bağlantısı çalışıyor. Kaynak: Harem.' : d.source === 'harem' ? (d.hasfiyatError ? 'Hasfiyat kullanılamadı (' + d.hasfiyatError + ')' : 'Hasfiyat API anahtarı tanımlı değil') + '; Harem Altın bağlantısı çalışıyor.' : d.source === 'hesaplama' ? 'Canlı kaynaklar alınamadı. Hasfiyat: ' + (d.hasfiyatError || '—') + ' | Harem: ' + (d.haremError || '—') + '. Şu an ons × dolar hesabı kullanılıyor; fiyatlar yaklaşıktır.' : 'Fiyat alınamadı: ' + d.rawError;
       $('login').hidden = true; $('panel').hidden = false; draw();
     }).catch(function (e) { say('lmsg', e.message); });
   }

@@ -39,6 +39,7 @@ let n = 0; const ok = (name) => console.log('✓', name, ++n);
 
 // 1) Makas hesabı: 5700/5750, -30/+50 => 5670/5800
 assert.deepEqual(L.priceOf({ sourceKey: 'ALTIN', buyDeduct: 30, sellAdd: 50 }, { ALTIN: { alis: 5700, satis: 5750 } }), { buy: 5670, sell: 5800 }); ok('makas hesabı (5670 / 5800)');
+assert.equal(L.hasfiyatKey('Gram Altın'), 'KULCEALTIN'); assert.equal(L.hasfiyatKey('Has Altın'), 'ALTIN'); assert.equal(L.hasfiyatKey('Yeni Çeyrek Altın'), 'CEYREK_YENI'); assert.equal(L.hasfiyatKey('Eski Yarım Altın'), 'YARIM_ESKI'); ok('Hasfiyat ürün adları eşleştirmesi');
 assert.equal(L.parseNum('1.234,56'), 1234.56); assert.equal(L.parseNum('5700.5'), 5700.5); ok('sayı ayrıştırma');
 assert.equal(new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2 }).format(5670), '5.670,00'); ok('TL biçimi 5.670,00');
 
